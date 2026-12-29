@@ -1,0 +1,63 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0-windows7.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+		<RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+		<AcceptNPOIOSMFLicense>true</AcceptNPOIOSMFLicense>
+		<NoWarn>$(NoWarn);NU1701</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="LiveCharts" Version="0.9.7" />
+		<PackageReference Include="LiveCharts.Wpf" Version="0.9.7" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.25" />
+		<PackageReference Include="NPOI" Version="2.8.0" />
+		<PackageReference Include="Telerik.Licensing" Version="1.8.2" />
+		<PackageReference Include="Telerik.UI.for.Wpf.80.Xaml" Version="2026.1.211" />
+		<!-- Used only by WorkbookImportService's live delta-read path (ImportNewRows).
+		     NPOI's XSSFWorkbook builds a full in-memory DOM of the entire .xlsx on every
+		     construction, so re-reading it on every ~1s online tick re-parses the whole,
+		     ever-growing workbook each time. ExcelDataReader streams rows SAX-style and
+		     lets us skip straight past already-seen rows without materializing them, so
+		     per-tick cost scales with new rows instead of total rows. NPOI is still used
+		     everywhere else (offline import, exports)  -  unaffected by this change. -->
+		<PackageReference Include="ExcelDataReader" Version="3.7.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="..\artifacts\release\SterilizationGenie-win-x64\MLInference\03_inference_V.1.1.0.py">
+			<Link>MLInference\03_inference_V.1.1.0.py</Link>
+			<TargetPath>MLInference\03_inference_V.1.1.0.py</TargetPath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="..\artifacts\release\SterilizationGenie-win-x64\MLInference\inference_session_worker.py">
+			<Link>MLInference\inference_session_worker.py</Link>
+			<TargetPath>MLInference\inference_session_worker.py</TargetPath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="..\artifacts\release\SterilizationGenie-win-x64\MLInference\requirements.txt">
+			<Link>MLInference\requirements.txt</Link>
+			<TargetPath>MLInference\requirements.txt</TargetPath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="..\artifacts\release\SterilizationGenie-win-x64\MLInference\models\**\*">
+			<Link>MLInference\models\%(RecursiveDir)%(Filename)%(Extension)</Link>
+			<TargetPath>MLInference\models\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="telerik-license.txt">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<Target Name="CopyBundledPythonRuntime" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And Exists('$(MSBuildProjectDirectory)\..\.venv\Scripts\python.exe')">
+		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\Copy-PythonRuntime.ps1&quot; -OutputPath &quot;$(TargetDir)Python&quot; -VenvPath &quot;$(MSBuildProjectDirectory)\..\.venv&quot;" />
+	</Target>
+
+</Project>
